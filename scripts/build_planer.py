@@ -124,8 +124,8 @@ for r, row in enumerate(F, 2):
     f = {
         "J": f'=IF(COUNTIF(Wahlplaner!$B$5:$B$7,$A{r})>0,1,0)',
         "K": f'=IF(COUNTIF(Wahlplaner!$B$16:$B$17,$A{r})>0,1,0)',
-        "L": f'=IF(COUNTIF(Wahlplaner!$B$21:$B$24,$A{r})+COUNTIF(Wahlplaner!$B$26:$B$29,$A{r})>0,1,0)',
-        "M": f'=IF(COUNTIF(Wahlplaner!$B$23:$B$24,$A{r})>0,1,0)',
+        "L": f'=IF(COUNTIF(Wahlplaner!$B$21:$B$25,$A{r})+COUNTIF(Wahlplaner!$B$27:$B$30,$A{r})>0,1,0)',
+        "M": f'=IF(COUNTIF(Wahlplaner!$B$23:$B$25,$A{r})>0,1,0)',
         "N": f'=IF(Wahlplaner!$B$22=$A{r},1,0)',
         "O": (f'=IF(J{r}=1,4,IF(OR($C{r}="BLL",$C{r}="AG"),0,'
               f'IF(OR($A{r}="Geographie",$A{r}="Gemeinschaftskunde"),IF(OR(K{r}=1,L{r}=1),4,IF(Calc!$B$32,1,2)),'
@@ -332,7 +332,8 @@ out(20, "Deutsch, Mathematik, Geschichte (je 4 Kurse) · Geographie + Gemeinscha
 rows3 = [(21, "Religionslehre oder Ethik", "Ethik", dv_re),
          (22, "Bildende Kunst oder Musik", "Musik", dv_km),
          (23, "Pflicht: Fremdsprache / Naturwiss. 1", "Englisch", dv_fn),
-         (24, "Pflicht: Fremdsprache / Naturwiss. 2", None, dv_fn)]
+         (24, "Pflicht: Fremdsprache / Naturwiss. 2", None, dv_fn),
+         (25, "Pflicht: Fremdsprache / Naturwiss. 3", None, dv_fn)]
 for r, lab, ex, dv in rows3:
     label(r, lab); inp(r, ex, dv)
     c = wp.cell(row=r, column=3, value=lookup("B", r)); c.alignment = CENTER; c.border = BOX
@@ -341,13 +342,14 @@ for r, lab, ex, dv in rows3:
     hint = {21: "Pflicht über 4 Halbjahre – leer lassen, wenn schon LF",
             22: "Pflicht über 4 Halbjahre, 2 Kurse zählen fürs Abi – leer lassen, wenn schon LF",
             23: "Nur nötig, wenn unten „Es fehlt noch …“ steht",
-            24: "Nur nötig, wenn unten „Es fehlt noch …“ steht"}[r]
+            24: "Nur nötig, wenn unten „Es fehlt noch …“ steht",
+            25: "Nur nötig, wenn deine LF weder Fremdsprache noch Naturwiss. enthalten (z. B. D + M + Geschichte)"}[r]
     c = wp.cell(row=r, column=4, value=hint); c.font = font(size=9, color="595959"); c.alignment = WRAP; c.border = BOX
-label(25, "Fremdsprachen / Naturwissenschaften")
-out(25, "=Calc!B47", bold=True)
-wp.row_dimensions[25].height = 28
+label(26, "Fremdsprachen / Naturwissenschaften")
+out(26, "=Calc!B47", bold=True)
+wp.row_dimensions[26].height = 28
 for k in range(4):
-    r = 26 + k
+    r = 27 + k
     label(r, f"Weiteres Fach / Wahlbereich {k + 1}")
     inp(r, "Vertiefungskurs Mathematik" if k == 0 else None, dv_wa)
     c = wp.cell(row=r, column=3, value=f'=IF($B{r}="","","AF "&IFERROR(INDEX({R("B")},MATCH($B{r},{R("A")},0)),""))')
@@ -355,12 +357,12 @@ for k in range(4):
     c = wp.cell(row=r, column=4, value=lookup("H", r)); c.font = font(size=9, color="595959"); c.alignment = WRAP; c.border = BOX
 
 # Regelcheck
-section(wp, 31, "REGELCHECK")
-wp.merge_cells("A32:D32")
-wp["A32"] = ('=IF(COUNTIF(B33:B47,"✗")>0,"✗ Noch nicht gültig – siehe rote Punkte",IF(COUNTIF(B33:B47,"⚠")>0,'
+section(wp, 32, "REGELCHECK")
+wp.merge_cells("A33:D33")
+wp["A33"] = ('=IF(COUNTIF(B34:B48,"✗")>0,"✗ Noch nicht gültig – siehe rote Punkte",IF(COUNTIF(B34:B48,"⚠")>0,'
              '"✓ Gültig – die ⚠-Hinweise bitte mit dem Oberstufenberater klären","✓ Deine Wahl erfüllt alle Regeln des Leitfadens"))')
-wp["A32"].font = font(bold=True, size=12); wp["A32"].alignment = Alignment(vertical="center", indent=1)
-wp.row_dimensions[32].height = 26
+wp["A33"].font = font(bold=True, size=12); wp["A33"].alignment = Alignment(vertical="center", indent=1)
+wp.row_dimensions[33].height = 26
 rules = [
     ("Drei verschiedene Leistungsfächer",
      '=IF(AND(Calc!B10=3,Calc!B11=3),"✓","✗")',
@@ -405,7 +407,7 @@ rules = [
      '=IF(Calc!B44=0,"Laut Spalte „Angeboten“ im Blatt Fächer",Calc!B44&" gewähltes Fach/Fächer ist im Blatt „Fächer“ als nicht angeboten markiert")'),
 ]
 for k, (lab, st, det) in enumerate(rules):
-    r = 33 + k
+    r = 34 + k
     label(r, lab)
     c = wp.cell(row=r, column=2, value=st); c.font = font(bold=True, size=12); c.alignment = CENTER; c.border = BOX
     wp.merge_cells(start_row=r, start_column=3, end_row=r, end_column=4)
@@ -417,14 +419,14 @@ for k, (lab, st, det) in enumerate(rules):
 green = dict(fill=fill("C6EFCE"), font=Font(name=FONT, color="006100", bold=True))
 red = dict(fill=fill("FFC7CE"), font=Font(name=FONT, color="9C0006", bold=True))
 amber = dict(fill=fill("FFEB9C"), font=Font(name=FONT, color="9C5700", bold=True))
-wp.conditional_formatting.add("B33:B47", CellIsRule(operator="equal", formula=['"✓"'], **green))
-wp.conditional_formatting.add("B33:B47", CellIsRule(operator="equal", formula=['"✗"'], **red))
-wp.conditional_formatting.add("B33:B47", CellIsRule(operator="equal", formula=['"⚠"'], **amber))
-for rng, ref in (("B13:D13", "$B$13"), ("A32:D32", "$A$32"), ("B25:D25", "$B$25")):
+wp.conditional_formatting.add("B34:B48", CellIsRule(operator="equal", formula=['"✓"'], **green))
+wp.conditional_formatting.add("B34:B48", CellIsRule(operator="equal", formula=['"✗"'], **red))
+wp.conditional_formatting.add("B34:B48", CellIsRule(operator="equal", formula=['"⚠"'], **amber))
+for rng, ref in (("B13:D13", "$B$13"), ("A33:D33", "$A$33"), ("B26:D26", "$B$26")):
     wp.conditional_formatting.add(rng, FormulaRule(formula=[f'LEFT({ref},1)="✗"'], **red))
     wp.conditional_formatting.add(rng, FormulaRule(formula=[f'AND(LEFT({ref},1)="✓",ISNUMBER(SEARCH("⚠",{ref})))'], **amber))
     wp.conditional_formatting.add(rng, FormulaRule(formula=[f'LEFT({ref},1)="✓"'], **green))
-wp.conditional_formatting.add("B25:D25", FormulaRule(formula=['LEFT($B$25,1)="E"'], **red))
+wp.conditional_formatting.add("B26:D26", FormulaRule(formula=['LEFT($B$26,1)="E"'], **red))
 
 # Belegungsübersicht rechts
 section(wp, 4, "DEINE BELEGUNG (automatisch)", 6, 10)
