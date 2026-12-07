@@ -28,7 +28,7 @@
   <section class="sheet" aria-labelledby="hero-title">
     <div class="wrap sheet-inner">
       <h1 id="hero-title">Deine fünf Prüfungsfächer</h1>
-      <p class="lede">Wähl zuerst drei Leistungsfächer. Der Planer sagt dir sofort, was daraus für die mündlichen Prüfungen folgt.</p>
+      <p class="lede">Wähl zuerst drei Leistungsfächer. Danach zeigen alle Listen nur noch Fächer, die zu deiner Wahl passen – was nicht geht, steht ausgegraut mit Grund darunter.</p>
 
       <div class="slots">
         <fieldset class="slot-group">
@@ -57,8 +57,12 @@
       <section aria-labelledby="basis-title" class="block">
         <h2 id="basis-title">Basisfächer und Wahlbereich</h2>
         <p class="note">Deutsch, Mathematik und Geschichte (je 4 Kurse), Geographie und Gemeinschaftskunde (je 2 Kurse) und Sport sind automatisch belegt, wenn sie kein Leistungsfach sind.</p>
+        <ul class="notices" id="notices" aria-live="polite" hidden></ul>
+        <h3 class="sub">Pflicht</h3>
         <div class="form-grid" id="basis-form"></div>
         <p class="fsnw" id="fsnw-status"></p>
+        <h3 class="sub">Freiwillig und Wahlbereich</h3>
+        <div class="form-grid" id="wahl-form"></div>
       </section>
 
       <section aria-labelledby="check-title" class="block">
@@ -91,6 +95,7 @@
     <div class="ko-controls">
       <label class="search"><span>Fach suchen</span><input type="search" id="ko-search" placeholder="z. B. Physik"></label>
       <label class="check"><input type="checkbox" id="ko-only" checked> Nur Fächer, die meine Schule anbietet</label>
+      <label class="check" id="ko-mine-wrap" hidden><input type="checkbox" id="ko-mine" checked> <span id="ko-mine-text"></span></label>
       <p class="ko-count" id="ko-count" aria-live="polite"></p>
     </div>
     <div class="table-scroll">

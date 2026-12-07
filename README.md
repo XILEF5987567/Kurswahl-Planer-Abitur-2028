@@ -25,7 +25,11 @@ Getestet mit den Wahlbeispielen aus dem Leitfaden (S. 19): Hanna, Leonie und Yus
 Im Ordner `site/` liegt dieselbe Logik als Webseite (HTML, CSS, JavaScript, ohne Build-Schritt):
 Prüfungsfächer mit Live-Anzeige der Aufgabenfelder, Basisfächer, Regelcheck, Belegung, alle Kombinationen
 mit Suche und „Übernehmen“, „Meine Schule“ zum Abwählen nicht angebotener Fächer und ein teilbarer Link zur eigenen Wahl.
-Die Auswahl wird lokal im Browser gespeichert.
+Die Listen passen sich an die bisherige Wahl an: Leistungsfächer und mündliche Prüfungen zeigen oben nur,
+was noch zu einer gültigen Kombination führt (Pflichtfächer zuerst, Unmögliches ausgegraut mit Grund).
+Religion/Ethik und Kunst/Musik sperren sich, wenn sie schon Prüfungsfach sind; bei Fremdsprachen und
+Naturwissenschaften erscheinen nur Fächer, die noch fehlen (bis zu drei Felder). Ungültig gewordene Eingaben
+werden automatisch entfernt und als Hinweis angezeigt. Die Auswahl wird lokal im Browser gespeichert.
 
 Lokal testen: `cd site && python -m http.server`, dann http://localhost:8000 öffnen.
 

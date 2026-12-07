@@ -133,7 +133,12 @@ h1 { font-size: clamp(2rem, 4.5vw, 3.25rem); line-height: 1.05; letter-spacing: 
   background: #fff; color: var(--graphite);
 }
 .form-field select.filled { color: var(--ink); border-color: var(--ink); font-weight: 600; }
-.fsnw { margin: 1.25rem 0 0; padding: .6rem .8rem; border-left: 4px solid var(--ink); background: var(--ink-soft); }
+.form-field select:disabled { background: #f3f5f8; color: var(--muted); border-style: dashed; cursor: not-allowed; }
+.form-field.is-locked select.filled { color: var(--ink); border-color: var(--ink); border-style: dashed; font-weight: 600; }
+.notices { margin: 0 0 1.25rem; padding: .6rem .8rem .6rem 2rem; background: var(--marker); max-width: 72ch; }
+.notices li { margin: .15rem 0; }
+.sub { font-size: 1.05rem; margin: 1.5rem 0 .75rem; }
+.fsnw { margin: 1rem 0 0; padding: .6rem .8rem; border-left: 4px solid var(--ink); background: var(--ink-soft); }
 .fsnw.err { border-color: var(--red); background: var(--red-soft); }
 
 /* Regelcheck */

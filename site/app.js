@@ -7,9 +7,9 @@
   const CORE = new Set(["Deutsch", "Mathematik", "Fremdsprache", "Naturwissenschaft"]);
   const STORE = "kurswahl-2028";
 
-  const EMPTY = () => ({ lf: ["", "", ""], mdl: ["", ""], rel: "", kumu: "", fsnw: ["", ""], wahl: ["", "", "", ""], ang: null });
+  const EMPTY = () => ({ lf: ["", "", ""], mdl: ["", ""], rel: "", kumu: "", fsnw: ["", "", ""], wahl: ["", "", "", ""], ang: null });
   const EXAMPLE = { lf: ["Mathematik", "Physik", "Biologie"], mdl: ["Deutsch", "Ethik"], rel: "Ethik", kumu: "Musik",
-                    fsnw: ["Englisch", ""], wahl: ["Vertiefungskurs Mathematik", "", "", ""] };
+                    fsnw: ["Englisch", "", ""], wahl: ["Vertiefungskurs Mathematik", "", "", ""] };
 
   let state = EMPTY();
 
@@ -22,6 +22,8 @@
     state = Object.assign(EMPTY(), saved || {}, fromHash || {});
     state.ang = Object.assign(defaultAng(), (saved && saved.ang) || {});
     // nur bekannte Fächer übernehmen
+    const pad = (a, n) => Array.from({ length: n }, (_, k) => (Array.isArray(a) ? a[k] : "") || "");
+    state.lf = pad(state.lf, 3); state.mdl = pad(state.mdl, 2); state.fsnw = pad(state.fsnw, 3); state.wahl = pad(state.wahl, 4);
     const clean = v => (BY[v] ? v : "");
     state.lf = state.lf.map(clean); state.mdl = state.mdl.map(clean); state.fsnw = state.fsnw.map(clean);
     state.wahl = state.wahl.map(clean); state.rel = clean(state.rel); state.kumu = clean(state.kumu);
@@ -145,7 +147,7 @@
     ];
 
     return { rows, nLF, distinctLF, core, fD, fM, cov1, nOpen, freeSlots, step1, cover, checks,
-             fsnwOK, fsnwMissing, avgStd, kurse, basis, anr, fmt };
+             fsnwOK, fsnwMissing, nFSmiss: nFS === 0, nNWmiss: nNW === 0, need3, avgStd, kurse, basis, anr, fmt };
   }
 
   // ---------- Kombinationen ----------
@@ -164,6 +166,173 @@
         COMBOS.push({ t, forced: [fD && "Deutsch", fM && "Mathematik"].filter(Boolean), needII: open.includes("II"), free: free - open.length,
                       cond: t.filter(n => BY[n].lf === "bedingt") });
       }
+  // ---------- Anpassende Auswahl ----------
+  const REL = ["Religionslehre", "Ethik"], KUMU = ["Bildende Kunst", "Musik"];
+  const MDL_ALL = F.filter(f => f.mdl !== "nein").map(f => f.name);
+  const FSNW_ALL = F.filter(f => ["Fremdsprache", "Naturwissenschaft", "NwT", "Informatik"].includes(f.cat)).map(f => f.name);
+  const WAHL_ALL = F.filter(f => f.cat !== "BLL").map(f => f.name);
+  const WAHL_FIRST = new Set(["Wahlbereich", "Spät-FS", "Seminarkurs", "AG"]);
+  const clone = s => JSON.parse(JSON.stringify(s));
+  const isBLL = n => catOf(n) === "BLL";
+
+  // Fehlende Anforderungen der Prüfungsfächer (Deutsch, Mathe, Aufgabenfelder)
+  function examNeeds(exams) {
+    const af = new Set(exams.map(afOf)), needs = [];
+    if (!exams.includes("Deutsch")) needs.push("Deutsch");
+    if (!exams.includes("Mathematik")) needs.push("Mathematik");
+    if (!af.has("I") && exams.includes("Mathematik") && !needs.includes("Deutsch")) needs.push("Aufgabenfeld I");
+    if (!af.has("II")) needs.push("Aufgabenfeld II");
+    if (!af.has("III") && !needs.includes("Mathematik")) needs.push("Aufgabenfeld III");
+    return needs;
+  }
+  function examOK(lf, mdl) {
+    const exams = [...lf, ...mdl];
+    if (new Set(exams).size !== exams.length) return false;
+    if (mdl.filter(isBLL).length > 1) return false;
+    if (mdl.some(n => BY[n].mdl === "nein")) return false;
+    const af = new Set(exams.map(afOf));
+    return exams.includes("Deutsch") && exams.includes("Mathematik") && af.has("I") && af.has("II") && af.has("III");
+  }
+  // Lassen sich die leeren mündlichen Plätze noch regelgerecht füllen?
+  function mdlFeasible(lf, mdl) {
+    const filled = mdl.filter(Boolean), empty = mdl.length - filled.length;
+    const pool = MDL_ALL.filter(n => !lf.includes(n) && !filled.includes(n));
+    if (empty === 0) return examOK(lf, filled);
+    if (empty === 1) return pool.some(a => examOK(lf, [...filled, a]));
+    return pool.some((a, i) => pool.slice(i + 1).some(b => examOK(lf, [a, b])));
+  }
+
+  // Leistungsfächer: welche Fächer passen zu den schon gewählten?
+  function lfOptions(i) {
+    const others = state.lf.filter((v, k) => k !== i && v);
+    const items = LF_SUBJ.map(n => {
+      if (others.includes(n)) return { value: n, disabled: true, why: "schon gewählt" };
+      const want = [...others, n];
+      const ok = COMBOS.some(c => want.every(x => c.t.includes(x)));
+      if (ok) return { value: n };
+      let why = "passt mit keinem dritten Fach zusammen";
+      const core = want.filter(x => CORE.has(catOf(x))).length;
+      if (want.length - core >= 2) why = "höchstens ein LF außerhalb von Deutsch, Mathe, Fremdsprache und Naturwiss.";
+      else if (want.length === 3 && !want.includes("Deutsch") && !want.includes("Mathematik"))
+        why = "ohne Deutsch und Mathe muss ein LF gesellschaftswissenschaftlich sein";
+      return { value: n, disabled: true, why };
+    });
+    return groupsFrom([
+      ["Passt zu deiner Wahl", items.filter(x => !x.disabled)],
+      ["Geht nicht zusammen mit " + others.join(" + "), items.filter(x => x.disabled)],
+    ], others.length === 0);
+  }
+
+  // Mündliche Prüfungen: Pflichtfächer zuerst, Unmögliches ausgegraut
+  function mdlOptions(i) {
+    const lf = state.lf.filter(Boolean), other = state.mdl[1 - i];
+    const full = lf.length === 3;
+    const needsNow = full ? examNeeds([...lf, ...(other ? [other] : [])]) : [];
+    const pflicht = [], af2 = [], weitere = [], bll = [], nein = [];
+    for (const n of MDL_ALL) {
+      if (lf.includes(n)) { nein.push({ value: n, disabled: true, why: "ist schon Leistungsfach" }); continue; }
+      if (n === other) { nein.push({ value: n, disabled: true, why: "schon gewählt" }); continue; }
+      if (full) {
+        const slot = [...state.mdl]; slot[i] = n;
+        if (!mdlFeasible(lf, slot)) {
+          const rest = examNeeds([...lf, ...slot.filter(Boolean)]);
+          const why = isBLL(n) && other && isBLL(other) ? "nur eine besondere Lernleistung erlaubt"
+            : rest.length ? "dann bleibt kein Platz für " + rest.join(" und ") : "passt nicht zu deinen anderen Prüfungsfächern";
+          nein.push({ value: n, disabled: true, why });
+          continue;
+        }
+      }
+      const item = { value: n };
+      if (isBLL(n)) bll.push(item);
+      else if (needsNow.includes(n)) pflicht.push(item);
+      else if (needsNow.includes("Aufgabenfeld II") && afOf(n) === "II") af2.push(item);
+      else weitere.push(item);
+    }
+    return groupsFrom([
+      ["Pflicht für dich", pflicht],
+      ["Deckt das fehlende Aufgabenfeld II ab", af2],
+      [pflicht.length || af2.length ? "Weitere mögliche Fächer" : "Mögliche Fächer", weitere],
+      ["Besondere Lernleistung (z. B. Seminarkurs, Jugend forscht)", bll],
+      ["Nicht möglich", nein],
+    ]);
+  }
+
+  // Wer deckt Religion/Ethik bzw. Kunst/Musik schon ab?
+  function coveredBy(pair) {
+    for (const n of pair) {
+      if (state.lf.includes(n)) return { value: n, text: n, why: "Leistungsfach" };
+      if (state.mdl.includes(n)) return { value: n, text: n, why: "mündliches Prüfungsfach" };
+    }
+    return null;
+  }
+
+  const missingCount = s => { const r = compute(s); return (r.nFSmiss ? 1 : 0) + (r.nNWmiss ? 1 : 0) + (r.need3 ? 1 : 0); };
+
+  // Fremdsprache / Naturwissenschaft: nur zeigen, was wirklich noch fehlt
+  function fsnwInfo(i) {
+    const base = clone(state); base.fsnw[i] = "";
+    const before = missingCount(base);
+    const taken = new Set([...state.lf, ...state.mdl, ...state.fsnw.filter((v, k) => k !== i)].filter(Boolean));
+    const help = [], noHelp = [];
+    for (const n of FSNW_ALL) {
+      if (taken.has(n)) { noHelp.push({ value: n, disabled: true, why: state.lf.includes(n) ? "ist Leistungsfach" : state.mdl.includes(n) ? "ist mündliches Prüfungsfach" : "schon gewählt" }); continue; }
+      const t = clone(base); t.fsnw[i] = n;
+      if (missingCount(t) < before) help.push({ value: n });
+      else noHelp.push({ value: n, disabled: true, why: before === 0 ? "nicht nötig" : "hilft hier nicht weiter" });
+    }
+    return { before, groups: groupsFrom([["Fehlt dir noch", help], ["Nicht nötig – bei Bedarf unter „Weitere Fächer“", noHelp]]) };
+  }
+
+  // Weitere Fächer: schon Belegtes ausblenden
+  function wahlOptions(i) {
+    const r = compute(state);
+    const own = state.wahl[i];
+    const belegt = new Map();
+    r.rows.forEach(x => { if (x.kurse > 0 && x.f.name !== own && !["Geographie", "Gemeinschaftskunde"].includes(x.f.name)) belegt.set(x.f.name, x.J ? "ist Leistungsfach" : "ist schon belegt"); });
+    state.wahl.forEach((v, k) => { if (v && k !== i) belegt.set(v, "schon gewählt"); });
+    const relTaken = REL.find(n => belegt.has(n));
+    if (relTaken) REL.forEach(n => { if (n !== relTaken && n !== own) belegt.set(n, `du hast schon ${relTaken}`); });
+    const first = [], rest = [], nein = [];
+    for (const n of WAHL_ALL) {
+      if (belegt.has(n)) { nein.push({ value: n, disabled: true, why: belegt.get(n) }); continue; }
+      const item = { value: n };
+      if (n === "Geographie" || n === "Gemeinschaftskunde") item.extra = "auf 4 Halbjahre erweitern";
+      (WAHL_FIRST.has(catOf(n)) ? first : rest).push(item);
+    }
+    return groupsFrom([["Wahlbereich und Extras", first], ["Weitere Fächer", rest], ["Schon belegt", nein]]);
+  }
+
+  // Ungültig gewordene Eingaben bereinigen
+  let notices = [];
+  function normalize() {
+    const out = [];
+    const drop = (where, k, why) => { const v = where === "rel" || where === "kumu" ? state[where] : state[where][k];
+      if (where === "rel" || where === "kumu") state[where] = ""; else state[where][k] = "";
+      if (why) out.push(`${v} ${why}`); };
+    state.lf.forEach((v, k) => { if (v && state.lf.indexOf(v) !== k) drop("lf", k); });
+    state.mdl.forEach((v, k) => {
+      if (!v) return;
+      if (state.lf.includes(v)) drop("mdl", k, "ist jetzt Leistungsfach und wurde als mündliches Fach entfernt.");
+      else if (state.mdl.indexOf(v) !== k) drop("mdl", k);
+    });
+    for (const [key, pair] of [["rel", REL], ["kumu", KUMU]]) {
+      const cov = coveredBy(pair);
+      if (cov && state[key] && state[key] !== cov.value) drop(key, 0, `wurde entfernt, weil ${cov.value} das schon abdeckt.`);
+      else if (cov) state[key] = "";
+    }
+    state.fsnw.forEach((v, k) => {
+      if (!v) return;
+      if (state.lf.includes(v) || state.mdl.includes(v)) drop("fsnw", k, "ist jetzt Prüfungsfach und wurde aus „Fremdsprache oder Naturwissenschaft“ entfernt.");
+      else if (state.fsnw.indexOf(v) !== k) drop("fsnw", k);
+    });
+    const fixed = new Set([...state.lf, ...state.mdl, state.rel, state.kumu, ...state.fsnw, ...F.filter(f => f.auto && !["Geographie", "Gemeinschaftskunde"].includes(f.name)).map(f => f.name)].filter(Boolean));
+    state.wahl.forEach((v, k) => {
+      if (!v) return;
+      if (fixed.has(v)) drop("wahl", k, "ist schon belegt und wurde aus „Weitere Fächer“ entfernt.");
+      else if (state.wahl.indexOf(v) !== k) drop("wahl", k);
+    });
+    return out;
+  }
 
   // ---------- Darstellung ----------
   const $ = id => document.getElementById(id);
@@ -171,85 +340,104 @@
     const n = document.createElement(tag);
     for (const [k, v] of Object.entries(attrs)) {
       if (k === "class") n.className = v; else if (k === "text") n.textContent = v;
-      else if (k.startsWith("on")) n.addEventListener(k.slice(2), v); else n.setAttribute(k, v);
+      else if (k.startsWith("on")) n.addEventListener(k.slice(2), v); else if (v !== false && v != null) n.setAttribute(k, v === true ? "" : v);
     }
     kids.flat().forEach(k => k != null && n.append(k));
     return n;
   };
-  const optLabel = n => n + (state.ang[n] ? "" : " (nicht angeboten)");
+  const optText = it => it.value + (it.extra ? ` (${it.extra})` : "") + (it.disabled && it.why ? ` – ${it.why}` : "")
+    + (!it.disabled && !state.ang[it.value] ? " (nicht angeboten)" : "");
+  // Gruppen ohne Einträge weglassen; Angebotenes zuerst
+  function groupsFrom(list, flat) {
+    const sortOffered = items => [...items].sort((a, b) => (state.ang[b.value] ? 1 : 0) - (state.ang[a.value] ? 1 : 0));
+    const g = list.filter(([, items]) => items.length).map(([label, items]) => ({ label, items: items[0] && !items[0].disabled ? sortOffered(items) : items }));
+    if (flat && g.length === 1) g[0].label = "";
+    return g;
+  }
 
-  function buildSelect(id, options, value, placeholder, onChange, groups) {
-    const sel = el("select", { id });
+  function buildSelect(id, groups, value, placeholder, onChange, opts = {}) {
+    const sel = el("select", { id, disabled: !!opts.disabled, "aria-describedby": opts.describedby || null });
+    if (opts.locked) { sel.append(el("option", { value: opts.locked.value, text: opts.locked.text })); sel.disabled = true; return sel; }
     sel.append(el("option", { value: "", text: placeholder }));
-    if (groups) {
-      for (const [label, list] of groups) {
-        const g = el("optgroup", { label });
-        list.forEach(n => g.append(el("option", { value: n, text: optLabel(n) })));
-        sel.append(g);
-      }
-    } else options.forEach(n => sel.append(el("option", { value: n, text: optLabel(n) })));
+    for (const g of groups) {
+      const parent = g.label ? el("optgroup", { label: g.label }) : sel;
+      g.items.forEach(it => parent.append(el("option", { value: it.value, text: optText(it), disabled: !!it.disabled && it.value !== value })));
+      if (g.label) sel.append(parent);
+    }
+    // aktueller Wert, auch wenn er in keiner Gruppe steht (z. B. aus einem geteilten Link)
+    if (value && ![...sel.options].some(o => o.value === value)) sel.append(el("option", { value, text: value }));
     sel.value = value || "";
-    sel.addEventListener("change", e => { onChange(e.target.value); update(); });
+    sel.addEventListener("change", e => { onChange(e.target.value); change(); });
     return sel;
   }
 
-  const LISTS = {
-    lf: F.filter(f => f.lf !== "nein").map(f => f.name),
-    mdlFach: F.filter(f => f.mdl !== "nein" && f.cat !== "BLL").map(f => f.name),
-    bll: F.filter(f => f.cat === "BLL").map(f => f.name),
-    rel: ["Religionslehre", "Ethik"],
-    kumu: ["Bildende Kunst", "Musik"],
-    fsnw: F.filter(f => ["Fremdsprache", "Naturwissenschaft", "NwT", "Informatik"].includes(f.cat)).map(f => f.name),
-    wahl: F.filter(f => f.cat !== "BLL").map(f => f.name),
-  };
+  function slotLabel(v) { return v ? (afOf(v) === "–" ? "kein Aufgabenfeld" : `Aufgabenfeld ${afOf(v)}`) : ""; }
 
   function renderSlots() {
     const lfRow = $("lf-slots"); lfRow.replaceChildren();
     state.lf.forEach((v, i) => {
-      const sel = buildSelect(`lf${i}`, LISTS.lf, v, `${i + 1}. Leistungsfach wählen`, x => { state.lf[i] = x; });
+      const sel = buildSelect(`lf${i}`, lfOptions(i), v, `${i + 1}. Leistungsfach`, x => { state.lf[i] = x; });
       lfRow.append(el("label", { class: "slot", "data-af": afOf(v) },
-        el("span", { class: "sr-only", text: `Leistungsfach ${i + 1}` }),
-        el("span", { class: "slot-af", text: v ? (afOf(v) === "–" ? "kein Aufgabenfeld" : `Aufgabenfeld ${afOf(v)}`) : "" }), sel));
+        el("span", { class: "sr-only", text: `Leistungsfach ${i + 1}` }), el("span", { class: "slot-af", text: slotLabel(v) }), sel));
     });
     const mRow = $("mdl-slots"); mRow.replaceChildren();
     state.mdl.forEach((v, i) => {
-      const sel = buildSelect(`mdl${i}`, null, v, `${i + 1}. mündliches Fach`, x => { state.mdl[i] = x; },
-        [["Fächer", LISTS.mdlFach], ["Besondere Lernleistung (z. B. Seminarkurs, Jugend forscht)", LISTS.bll]]);
+      const sel = buildSelect(`mdl${i}`, mdlOptions(i), v, `${i + 1}. mündlich`, x => { state.mdl[i] = x; });
       mRow.append(el("label", { class: "slot", "data-af": afOf(v) },
-        el("span", { class: "sr-only", text: `Mündliches Prüfungsfach ${i + 1}` }),
-        el("span", { class: "slot-af", text: v ? (afOf(v) === "–" ? "kein Aufgabenfeld" : `Aufgabenfeld ${afOf(v)}`) : "" }), sel));
+        el("span", { class: "sr-only", text: `Mündliches Prüfungsfach ${i + 1}` }), el("span", { class: "slot-af", text: slotLabel(v) }), sel));
     });
     document.querySelectorAll(".slot select").forEach(s => s.classList.toggle("empty", !s.value));
   }
 
-  function renderBasis() {
-    const g = $("basis-form"); g.replaceChildren();
-    const field = (id, label, hint, list, val, set) => {
-      const sel = buildSelect(id, list, val, "–", set);
-      sel.classList.toggle("filled", !!val);
-      g.append(el("div", { class: "form-field" }, el("label", { for: id, text: label }), sel, hint ? el("span", { class: "hint", text: hint }) : null));
+  function renderBasis(r) {
+    const gPflicht = $("basis-form"), gWahl = $("wahl-form");
+    gPflicht.replaceChildren(); gWahl.replaceChildren();
+    let g = gPflicht;
+    const field = (id, label, hint, groups, val, set, opts = {}) => {
+      const hintId = hint ? id + "-hint" : null;
+      const sel = buildSelect(id, groups, val, opts.placeholder || "–", set, { ...opts, describedby: hintId });
+      sel.classList.toggle("filled", !!val || !!opts.locked);
+      g.append(el("div", { class: "form-field" + (opts.locked || opts.disabled ? " is-locked" : "") },
+        el("label", { for: id, text: label }), sel, hint ? el("span", { class: "hint", id: hintId, text: hint }) : null));
     };
-    field("rel", "Religionslehre oder Ethik", "Leer lassen, wenn es schon Leistungsfach ist", LISTS.rel, state.rel, x => { state.rel = x; });
-    field("kumu", "Bildende Kunst oder Musik", "Leer lassen, wenn es schon Leistungsfach ist", LISTS.kumu, state.kumu, x => { state.kumu = x; });
-    state.fsnw.forEach((v, i) => field(`fsnw${i}`, `Fremdsprache oder Naturwissenschaft ${i + 1}`, "Nur, wenn darunter steht, dass etwas fehlt",
-      LISTS.fsnw, v, x => { state.fsnw[i] = x; }));
-    state.wahl.forEach((v, i) => field(`wahl${i}`, `Weiteres Fach ${i + 1}`, i === 0 ? "Wahlbereich, Seminarkurs, AG oder freiwillige Fächer" : "",
-      LISTS.wahl, v, x => { state.wahl[i] = x; }));
+    const relCov = coveredBy(REL), kumuCov = coveredBy(KUMU);
+    field("rel", "Religionslehre oder Ethik", relCov ? `Schon erfüllt: ${relCov.value} ist dein ${relCov.why}.` : "Pflicht über 4 Halbjahre",
+      groupsFrom([["", REL.map(n => ({ value: n }))]], true), state.rel, x => { state.rel = x; }, { locked: relCov });
+    field("kumu", "Bildende Kunst oder Musik", kumuCov ? `Schon erfüllt: ${kumuCov.value} ist dein ${kumuCov.why}.` : "Pflicht, 2 Kurse zählen fürs Abitur",
+      groupsFrom([["", KUMU.map(n => ({ value: n }))]], true), state.kumu, x => { state.kumu = x; }, { locked: kumuCov });
+    const noFsnw = clone(state); noFsnw.fsnw = ["", "", ""];
+    const shown = Math.max(1, missingCount(noFsnw), ...state.fsnw.map((v, k) => (v ? k + 1 : 0)));
+    state.fsnw.slice(0, shown).forEach((v, i) => {
+      const info = fsnwInfo(i);
+      const none = info.before === 0 && !v;
+      const hint = none ? "Nicht nötig – durch deine anderen Fächer schon erfüllt."
+        : v && info.before === 0 ? "Wird nicht mehr gebraucht. Leeren oder unter „Weitere Fächer“ wählen."
+        : !v && i === 0 ? "Wähl ein Fach aus der Gruppe „Fehlt dir noch“." : "";
+      field(`fsnw${i}`, `Fremdsprache oder Naturwissenschaft ${i + 1}`, hint, info.groups, v, x => { state.fsnw[i] = x; },
+        { disabled: none, placeholder: none ? "nicht nötig" : "–" });
+    });
+    const lack = [];
+    if (state.lf.some(Boolean)) {
+      if (r.avgStd < 32) lack.push(`${r.fmt(32 - r.avgStd)} Wochenstunden`);
+      if (r.basis < 30) lack.push(`${30 - r.basis} Basiskurse`);
+    }
+    g = gWahl;
+    state.wahl.forEach((v, i) => field(`wahl${i}`, `Weiteres Fach ${i + 1}`,
+      i === 0 ? (lack.length ? `Dir fehlen noch ${lack.join(" und ")}.` : "Wahlbereich, Seminarkurs, AG oder freiwillige Fächer") : "",
+      wahlOptions(i), v, x => { state.wahl[i] = x; }));
   }
 
   function renderResult(r) {
-    // Aufgabenfelder
     document.querySelectorAll(".field").forEach(n => {
       const a = n.dataset.af, on = r.cover[a];
       n.classList.toggle("on", on); n.classList.toggle("off", !on && state.lf.some(Boolean));
     });
 
-    // Urteil
     const v = $("verdict"), errs = r.checks.filter(c => c[1] === "err").length, warns = r.checks.filter(c => c[1] === "warn").length;
     v.className = "verdict";
     if (!state.lf.some(Boolean)) {
       v.replaceChildren("Noch nichts gewählt. ",
-        el("button", { type: "button", class: "quiet", text: "Beispiel aus dem Leitfaden laden", onclick: () => { Object.assign(state, JSON.parse(JSON.stringify(EXAMPLE))); render(); } }));
+        el("button", { type: "button", class: "quiet", text: "Beispiel aus dem Leitfaden laden", onclick: () => { Object.assign(state, clone(EXAMPLE)); change(); } }));
     } else if (r.nLF === 3 && !r.step1) {
       v.classList.add("err"); v.textContent = "Diese Leistungsfächer gehen so nicht zusammen.";
     } else if (errs) {
@@ -258,8 +446,11 @@
       v.classList.add("ok", "warn"); v.replaceChildren("Gültig. ", el("mark", { text: `${warns} Hinweis${warns > 1 ? "e" : ""}` }), " bitte mit der Oberstufenberatung klären.");
     } else { v.classList.add("ok"); v.textContent = "Deine Wahl erfüllt alle Regeln des Leitfadens."; }
 
-    // Folgen aus den LF
     const c = $("consequences"); c.replaceChildren();
+    const nLF = state.lf.filter(Boolean).length;
+    if (nLF > 0 && nLF < 3) {
+      c.append(el("li", { text: `Noch ${3 - nLF} Leistungsfach${3 - nLF > 1 ? "fächer" : ""}. In den Listen stehen oben nur Fächer, die zu deiner bisherigen Wahl passen.` }));
+    }
     if (r.nLF === 3) {
       if (r.distinctLF < 3) c.append(el("li", { text: "Ein Fach ist doppelt gewählt." }));
       else if (r.core < 2) c.append(el("li", { text: "Mindestens zwei Leistungsfächer müssen aus Deutsch, Mathematik, einer Fremdsprache oder einer Naturwissenschaft sein." }));
@@ -277,24 +468,24 @@
     }
     document.querySelectorAll("#lf-slots .slot").forEach(s => s.classList.toggle("bad", r.nLF === 3 && !r.step1));
 
-    // FS/NW
     const fs = $("fsnw-status");
     fs.className = "fsnw" + (r.fsnwOK ? "" : " err");
     fs.textContent = r.fsnwOK ? "Fremdsprachen und Naturwissenschaften: erfüllt." : "Bei Fremdsprachen und Naturwissenschaften fehlt noch: " + r.fsnwMissing.join("; ") + ".";
 
-    // Regelcheck
+    const nb = $("notices");
+    nb.replaceChildren(...notices.map(t => el("li", { text: t })));
+    nb.hidden = notices.length === 0;
+
     const ol = $("checks"); ol.replaceChildren();
     r.checks.forEach(([label, st, detail]) => ol.append(el("li", { class: st },
       el("span", { class: "mark", "aria-label": st === "ok" ? "erfüllt" : st === "err" ? "nicht erfüllt" : "Hinweis", text: st === "ok" ? "✓" : st === "err" ? "✗" : "!" }),
       el("span", { class: "check-label", text: label }),
       detail ? el("span", { class: "check-detail", text: detail }) : null)));
 
-    // Zahlen
     const num = $("numbers"); num.replaceChildren();
     [["Ø Stunden pro Woche", r.fmt(r.avgStd), r.avgStd < 32], ["Kurse in Basisfächern", r.basis, r.basis < 30], ["Pflichtkurse Block I", `${r.anr}/40`, r.anr > 40]]
       .forEach(([k, val, bad]) => num.append(el("div", { class: bad && state.lf.some(Boolean) ? "bad" : "" }, el("dt", { text: k }), el("dd", { text: String(val) }))));
 
-    // Belegung
     const tb = $("beleg-body"); tb.replaceChildren();
     const rows = r.rows.filter(x => x.rolle).sort((a, b) => b.J - a.J);
     if (!rows.length) tb.append(el("tr", {}, el("td", { colspan: "5", class: "empty", text: "Noch keine Fächer gewählt." })));
@@ -307,17 +498,21 @@
   let koLimit = 60;
   function renderCombos() {
     const q = $("ko-search").value.trim().toLowerCase(), only = $("ko-only").checked;
-    const list = COMBOS.filter(c => (!only || c.t.every(n => state.ang[n])) && (!q || c.t.some(n => n.toLowerCase().includes(q))));
+    const mine = state.lf.filter(Boolean), useMine = $("ko-mine").checked && mine.length > 0;
+    $("ko-mine-wrap").hidden = mine.length === 0;
+    $("ko-mine-text").textContent = mine.length ? `Nur mit ${mine.join(" + ")}` : "";
+    const list = COMBOS.filter(c => (!only || c.t.every(n => state.ang[n])) && (!q || c.t.some(n => n.toLowerCase().includes(q)))
+      && (!useMine || mine.every(n => c.t.includes(n))));
     $("ko-count").textContent = `${list.length} von ${COMBOS.length} Kombinationen`;
     const tb = $("ko-body"); tb.replaceChildren();
-    if (!list.length) tb.append(el("tr", {}, el("td", { colspan: "5", class: "empty", text: "Keine Kombination passt. Ändere die Suche oder nimm den Haken bei „Nur Fächer, die meine Schule anbietet“ raus." })));
+    if (!list.length) tb.append(el("tr", {}, el("td", { colspan: "5", class: "empty", text: "Keine Kombination passt. Ändere die Suche oder nimm einen der Haken raus." })));
     list.slice(0, koLimit).forEach(c => tb.append(el("tr", {},
       el("td", {}, c.t.join(", "), c.cond.length ? el("span", { class: "tag", title: c.cond.map(n => BY[n].hint).join(" "), text: "Voraussetzung" }) : null),
       el("td", { text: c.forced.join(" und ") || "–" }),
       el("td", { text: c.needII ? "ein Fach aus Aufgabenfeld II" : "–" }),
       el("td", { class: "n", text: String(c.free) }),
       el("td", {}, el("button", { type: "button", class: "quiet", text: "Übernehmen", "aria-label": `${c.t.join(", ")} übernehmen`,
-        onclick: () => { state.lf = [...c.t]; render(); document.getElementById("planen").scrollIntoView(); } })))));
+        onclick: () => { state.lf = [...c.t]; change(); document.getElementById("planen").scrollIntoView(); } })))));
     $("ko-more").hidden = list.length <= koLimit;
   }
 
@@ -330,8 +525,8 @@
     ];
     groups.forEach(([title, cats]) => {
       const chips = el("div", { class: "chips" });
-      F.filter(f => cats.includes(f.cat)).forEach(f => chips.append(el("button", { type: "button", class: "chip", "aria-pressed": String(!!state.ang[f.name]),
-        text: f.name, onclick: () => { state.ang[f.name] = !state.ang[f.name]; render(); } })));
+      F.filter(f => cats.includes(f.cat)).forEach(f => chips.append(el("button", { type: "button", class: "chip", id: "chip-" + f.name.replace(/\W+/g, "-"),
+        "aria-pressed": String(!!state.ang[f.name]), text: f.name, onclick: () => { state.ang[f.name] = !state.ang[f.name]; change(true); } })));
       wrap.append(el("div", { class: "school-group" }, el("h3", { text: title }), chips));
     });
   }
@@ -341,26 +536,29 @@
     window.KW_REGELN.forEach(x => dl.append(el("dt", { text: x.thema }), el("dd", {}, x.regel + " ", el("span", { class: "seite", text: `(Leitfaden ${x.seite})` }))));
   }
 
-  function update() {
-    const r = compute(state);
-    document.querySelectorAll(".slot select").forEach(s => s.classList.toggle("empty", !s.value));
-    document.querySelectorAll("#lf-slots .slot, #mdl-slots .slot").forEach((s) => {
-      const v = s.querySelector("select").value; s.dataset.af = afOf(v);
-      s.querySelector(".slot-af").textContent = v ? (afOf(v) === "–" ? "kein Aufgabenfeld" : `Aufgabenfeld ${afOf(v)}`) : "";
-    });
-    document.querySelectorAll(".form-field select").forEach(s => s.classList.toggle("filled", !!s.value));
-    renderResult(r); renderCombos(); save();
+  // Bei jeder Änderung: bereinigen, alles neu aufbauen, Fokus behalten
+  function change(keepNotices) {
+    const focusId = document.activeElement && document.activeElement.id;
+    const fresh = normalize();
+    if (!keepNotices || fresh.length) notices = fresh;
+    render();
+    if (focusId && $(focusId)) $(focusId).focus();
   }
-  function render() { renderSlots(); renderBasis(); renderSchool(); update(); }
+  function render() {
+    const r = compute(state);
+    renderSlots(); renderBasis(r); renderSchool(); renderResult(r); renderCombos(); save();
+  }
 
   // ---------- Start ----------
   load();
+  normalize();
   renderRules();
   render();
   $("ko-search").addEventListener("input", () => { koLimit = 60; renderCombos(); });
   $("ko-only").addEventListener("change", () => { koLimit = 60; renderCombos(); });
+  $("ko-mine").addEventListener("change", () => { koLimit = 60; renderCombos(); });
   $("ko-more").addEventListener("click", () => { koLimit += 120; renderCombos(); });
-  $("reset").addEventListener("click", () => { const ang = state.ang; state = EMPTY(); state.ang = ang; render(); });
+  $("reset").addEventListener("click", () => { const ang = state.ang; state = EMPTY(); state.ang = ang; notices = []; render(); });
   $("share").addEventListener("click", async () => {
     const { ang, ...pick } = state;
     const url = location.origin + location.pathname + "#w=" + encodeURIComponent(JSON.stringify(pick));
@@ -370,4 +568,6 @@
 
   // für Tests
   window.KW_compute = compute; window.KW_COMBOS = COMBOS;
+  window.KW_test = { get state() { return state; }, set(s) { state = Object.assign(EMPTY(), clone(s), { ang: state.ang }); notices = normalize(); render(); },
+    lfOptions, mdlOptions, fsnwInfo, wahlOptions, coveredBy, mdlFeasible };
 })();
