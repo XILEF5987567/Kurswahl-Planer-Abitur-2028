@@ -20,7 +20,29 @@ Excel-Arbeitsmappe, die bei der Wahl der **Leistungsfächer (LF)**, **mündliche
 
 Getestet mit den Wahlbeispielen aus dem Leitfaden (S. 19): Hanna, Leonie und Yusuf. Stunden und Kurszahlen stimmen überein.
 
-## Neu erzeugen
+## Website
+
+Im Ordner `site/` liegt dieselbe Logik als Webseite (HTML, CSS, JavaScript, ohne Build-Schritt):
+Prüfungsfächer mit Live-Anzeige der Aufgabenfelder, Basisfächer, Regelcheck, Belegung, alle Kombinationen
+mit Suche und „Übernehmen“, „Meine Schule“ zum Abwählen nicht angebotener Fächer und ein teilbarer Link zur eigenen Wahl.
+Die Auswahl wird lokal im Browser gespeichert.
+
+Lokal testen: `cd site && python -m http.server`, dann http://localhost:8000 öffnen.
+
+### Veröffentlichen mit GitHub Pages
+Der Workflow `.github/workflows/pages.yml` veröffentlicht `site/` bei jedem Push auf den Branch `website`.
+Einmalig einrichten:
+1. *Settings → Pages → Build and deployment → Source:* **GitHub Actions**
+2. *Settings → Environments → github-pages → Deployment branches:* den Branch `website` erlauben
+   (standardmäßig darf nur der Standard-Branch veröffentlichen).
+3. Unter *Actions* den Workflow „Website veröffentlichen“ neu starten.
+
+Hinweis: Für private Repos braucht GitHub Pages ein bezahltes Konto (z. B. GitHub Pro).
+Die Website selbst ist danach öffentlich erreichbar.
+
+Die Fächerdaten in `site/data.js` entsprechen dem Blatt „Fächer“ – bei Änderungen beide Stellen anpassen.
+
+## Excel neu erzeugen
 ```bash
 pip install openpyxl
 python scripts/build_planer.py

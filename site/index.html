@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kurswahl-Planer Abitur 2028 (Baden-Württemberg)</title>
+<meta name="description" content="Leistungsfächer, mündliche Prüfungen und Basisfächer für das Abitur 2028 in Baden-Württemberg planen – mit Regelcheck nach dem offiziellen Leitfaden.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Kalam:wght@400;700&family=Schibsted+Grotesk:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap top-inner">
+    <p class="brand">Kurswahl-Planer für das Abitur 2028 in Baden-Württemberg</p>
+    <nav aria-label="Abschnitte">
+      <a href="#planen">Planen</a>
+      <a href="#kombinationen">Alle Kombinationen</a>
+      <a href="#schule">Meine Schule</a>
+      <a href="#regeln">Regeln</a>
+    </nav>
+  </div>
+</header>
+
+<main id="planen">
+  <section class="sheet" aria-labelledby="hero-title">
+    <div class="wrap sheet-inner">
+      <h1 id="hero-title">Deine fünf Prüfungsfächer</h1>
+      <p class="lede">Wähl zuerst drei Leistungsfächer. Der Planer sagt dir sofort, was daraus für die mündlichen Prüfungen folgt.</p>
+
+      <div class="slots">
+        <fieldset class="slot-group">
+          <legend>Schriftlich – Leistungsfächer, 5-stündig</legend>
+          <div class="slot-row" id="lf-slots"></div>
+        </fieldset>
+        <fieldset class="slot-group oral">
+          <legend>Mündlich</legend>
+          <div class="slot-row" id="mdl-slots"></div>
+        </fieldset>
+      </div>
+
+      <div class="fields" aria-label="Abdeckung der Aufgabenfelder">
+        <div class="field" data-af="I"><span class="field-bar"></span><span class="field-name">Aufgabenfeld I</span><span class="field-sub">sprachlich-literarisch-künstlerisch</span></div>
+        <div class="field" data-af="II"><span class="field-bar"></span><span class="field-name">Aufgabenfeld II</span><span class="field-sub">gesellschaftswissenschaftlich</span></div>
+        <div class="field" data-af="III"><span class="field-bar"></span><span class="field-name">Aufgabenfeld III</span><span class="field-sub">mathematisch-naturwissenschaftlich</span></div>
+      </div>
+
+      <div class="verdict" id="verdict" aria-live="polite"></div>
+      <ul class="consequences" id="consequences"></ul>
+    </div>
+  </section>
+
+  <div class="wrap columns">
+    <div class="col-main">
+      <section aria-labelledby="basis-title" class="block">
+        <h2 id="basis-title">Basisfächer und Wahlbereich</h2>
+        <p class="note">Deutsch, Mathematik und Geschichte (je 4 Kurse), Geographie und Gemeinschaftskunde (je 2 Kurse) und Sport sind automatisch belegt, wenn sie kein Leistungsfach sind.</p>
+        <div class="form-grid" id="basis-form"></div>
+        <p class="fsnw" id="fsnw-status"></p>
+      </section>
+
+      <section aria-labelledby="check-title" class="block">
+        <h2 id="check-title">Regelcheck</h2>
+        <ol class="checks" id="checks"></ol>
+      </section>
+    </div>
+
+    <aside class="col-side" aria-labelledby="beleg-title">
+      <div class="side-card">
+        <h2 id="beleg-title">Deine Belegung</h2>
+        <dl class="numbers" id="numbers"></dl>
+        <table class="beleg">
+          <thead><tr><th scope="col">Fach</th><th scope="col">Rolle</th><th scope="col" class="n">Std.</th><th scope="col" class="n">Kurse</th><th scope="col" class="n" title="anrechnungspflichtig für Block I">Pflicht</th></tr></thead>
+          <tbody id="beleg-body"></tbody>
+        </table>
+        <p class="note small">„Pflicht“ = Kurse, die du in Block I einbringen musst. Von den 40 Kursen in Block I suchst du dir den Rest nach dem 4. Halbjahr selbst aus.</p>
+        <div class="side-actions">
+          <button type="button" id="share">Wahl als Link kopieren</button>
+          <button type="button" id="reset" class="quiet">Alles leeren</button>
+        </div>
+        <p class="note small" id="share-msg" aria-live="polite"></p>
+      </div>
+    </aside>
+  </div>
+
+  <section id="kombinationen" class="wrap block" aria-labelledby="ko-title">
+    <h2 id="ko-title">Alle möglichen Leistungsfach-Kombinationen</h2>
+    <p class="note">Jede Zeile ist eine erlaubte Kombination. Mit „Übernehmen“ trägst du sie oben ein.</p>
+    <div class="ko-controls">
+      <label class="search"><span>Fach suchen</span><input type="search" id="ko-search" placeholder="z. B. Physik"></label>
+      <label class="check"><input type="checkbox" id="ko-only" checked> Nur Fächer, die meine Schule anbietet</label>
+      <p class="ko-count" id="ko-count" aria-live="polite"></p>
+    </div>
+    <div class="table-scroll">
+      <table class="ko">
+        <thead><tr><th scope="col">Leistungsfächer</th><th scope="col">Muss mündlich</th><th scope="col">Mündlich zusätzlich</th><th scope="col" class="n">Frei wählbar</th><th scope="col"><span class="sr-only">Aktion</span></th></tr></thead>
+        <tbody id="ko-body"></tbody>
+      </table>
+    </div>
+    <button type="button" id="ko-more" class="quiet">Mehr anzeigen</button>
+  </section>
+
+  <section id="schule" class="wrap block" aria-labelledby="schule-title">
+    <h2 id="schule-title">Meine Schule</h2>
+    <p class="note">Tipp ein Fach an, das deine Schule nicht anbietet. Es wird dann in den Listen markiert und aus den Kombinationen gefiltert. Die Voreinstellung ist nur eine Schätzung.</p>
+    <div id="schule-groups"></div>
+  </section>
+
+  <section id="regeln" class="wrap block" aria-labelledby="regeln-title">
+    <h2 id="regeln-title">Die Regeln auf einen Blick</h2>
+    <dl class="rules" id="rules"></dl>
+  </section>
+</main>
+
+<footer class="wrap foot">
+  <p>Grundlage: Leitfaden für die gymnasiale Oberstufe, Abitur 2028, Ministerium für Kultus, Jugend und Sport Baden-Württemberg, Kapitel 1 (allgemein bildende Gymnasien). Planungshilfe ohne Gewähr – rechtlich verbindlich ist nur die Abiturverordnung (AGVO). Im Zweifel fragst du deine Oberstufenberatung.</p>
+  <p><a href="Kurswahl-Planer%20Abitur%202028.xlsx" download>Excel-Version herunterladen</a></p>
+</footer>
+
+<script src="data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
