@@ -377,14 +377,14 @@
     const lfRow = $("lf-slots"); lfRow.replaceChildren();
     state.lf.forEach((v, i) => {
       const sel = buildSelect(`lf${i}`, lfOptions(i), v, `${i + 1}. Leistungsfach`, x => { state.lf[i] = x; });
-      lfRow.append(el("label", { class: "slot", "data-af": afOf(v) },
-        el("span", { class: "sr-only", text: `Leistungsfach ${i + 1}` }), el("span", { class: "slot-af", text: slotLabel(v) }), sel));
+      lfRow.append(el("div", { class: "slot", "data-af": afOf(v) },
+        el("label", { class: "sr-only", for: `lf${i}`, text: `Leistungsfach ${i + 1}` }), el("span", { class: "slot-af", "aria-hidden": "true", text: slotLabel(v) }), sel));
     });
     const mRow = $("mdl-slots"); mRow.replaceChildren();
     state.mdl.forEach((v, i) => {
       const sel = buildSelect(`mdl${i}`, mdlOptions(i), v, `${i + 1}. mündlich`, x => { state.mdl[i] = x; });
-      mRow.append(el("label", { class: "slot", "data-af": afOf(v) },
-        el("span", { class: "sr-only", text: `Mündliches Prüfungsfach ${i + 1}` }), el("span", { class: "slot-af", text: slotLabel(v) }), sel));
+      mRow.append(el("div", { class: "slot", "data-af": afOf(v) },
+        el("label", { class: "sr-only", for: `mdl${i}`, text: `Mündliches Prüfungsfach ${i + 1}` }), el("span", { class: "slot-af", "aria-hidden": "true", text: slotLabel(v) }), sel));
     });
     document.querySelectorAll(".slot select").forEach(s => s.classList.toggle("empty", !s.value));
   }
@@ -507,11 +507,11 @@
     const tb = $("ko-body"); tb.replaceChildren();
     if (!list.length) tb.append(el("tr", {}, el("td", { colspan: "5", class: "empty", text: "Keine Kombination passt. Ändere die Suche oder nimm einen der Haken raus." })));
     list.slice(0, koLimit).forEach(c => tb.append(el("tr", {},
-      el("td", {}, c.t.join(", "), c.cond.length ? el("span", { class: "tag", title: c.cond.map(n => BY[n].hint).join(" "), text: "Voraussetzung" }) : null),
-      el("td", { text: c.forced.join(" und ") || "–" }),
-      el("td", { text: c.needII ? "ein Fach aus Aufgabenfeld II" : "–" }),
-      el("td", { class: "n", text: String(c.free) }),
-      el("td", {}, el("button", { type: "button", class: "quiet", text: "Übernehmen", "aria-label": `${c.t.join(", ")} übernehmen`,
+      el("td", { "data-label": "Leistungsfächer" }, c.t.join(", "), c.cond.length ? el("span", { class: "tag", title: c.cond.map(n => BY[n].hint).join(" "), text: "Voraussetzung" }) : null),
+      el("td", { "data-label": "Muss mündlich", text: c.forced.join(" und ") || "–" }),
+      el("td", { "data-label": "Mündlich zusätzlich", text: c.needII ? "ein Fach aus Aufgabenfeld II" : "–" }),
+      el("td", { class: "n", "data-label": "Frei wählbar", text: String(c.free) }),
+      el("td", { class: "act" }, el("button", { type: "button", class: "quiet", text: "Übernehmen", "aria-label": `${c.t.join(", ")} übernehmen`,
         onclick: () => { state.lf = [...c.t]; change(); document.getElementById("planen").scrollIntoView(); } })))));
     $("ko-more").hidden = list.length <= koLimit;
   }
@@ -542,7 +542,8 @@
     const fresh = normalize();
     if (!keepNotices || fresh.length) notices = fresh;
     render();
-    if (focusId && $(focusId)) $(focusId).focus();
+    const touch = window.matchMedia && window.matchMedia("(pointer: coarse)").matches;
+    if (!touch && focusId && $(focusId) && $(focusId).tagName === "SELECT") $(focusId).focus({ preventScroll: true });
   }
   function render() {
     const r = compute(state);
@@ -569,5 +570,6 @@
   // für Tests
   window.KW_compute = compute; window.KW_COMBOS = COMBOS;
   window.KW_test = { get state() { return state; }, set(s) { state = Object.assign(EMPTY(), clone(s), { ang: state.ang }); notices = normalize(); render(); },
-    lfOptions, mdlOptions, fsnwInfo, wahlOptions, coveredBy, mdlFeasible };
+    setRaw(s) { state = Object.assign(EMPTY(), clone(s), { ang: state.ang }); },
+    lfOptions, mdlOptions, fsnwInfo, wahlOptions, coveredBy, mdlFeasible, examOK, missingCount, MDL_ALL, LF_SUBJ };
 })();
