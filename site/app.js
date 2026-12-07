@@ -498,14 +498,10 @@
   let koLimit = 60;
   function renderCombos() {
     const q = $("ko-search").value.trim().toLowerCase(), only = $("ko-only").checked;
-    const mine = state.lf.filter(Boolean), useMine = $("ko-mine").checked && mine.length > 0;
-    $("ko-mine-wrap").hidden = mine.length === 0;
-    $("ko-mine-text").textContent = mine.length ? `Nur mit ${mine.join(" + ")}` : "";
-    const list = COMBOS.filter(c => (!only || c.t.every(n => state.ang[n])) && (!q || c.t.some(n => n.toLowerCase().includes(q)))
-      && (!useMine || mine.every(n => c.t.includes(n))));
+    const list = COMBOS.filter(c => (!only || c.t.every(n => state.ang[n])) && (!q || c.t.some(n => n.toLowerCase().includes(q))));
     $("ko-count").textContent = `${list.length} von ${COMBOS.length} Kombinationen`;
     const tb = $("ko-body"); tb.replaceChildren();
-    if (!list.length) tb.append(el("tr", {}, el("td", { colspan: "5", class: "empty", text: "Keine Kombination passt. Ändere die Suche oder nimm einen der Haken raus." })));
+    if (!list.length) tb.append(el("tr", {}, el("td", { colspan: "5", class: "empty", text: "Keine Kombination passt. Ändere die Suche oder nimm den Haken bei „Nur Fächer, die meine Schule anbietet“ raus." })));
     list.slice(0, koLimit).forEach(c => tb.append(el("tr", {},
       el("td", { "data-label": "Leistungsfächer" }, c.t.join(", "), c.cond.length ? el("span", { class: "tag", title: c.cond.map(n => BY[n].hint).join(" "), text: "Voraussetzung" }) : null),
       el("td", { "data-label": "Muss mündlich", text: c.forced.join(" und ") || "–" }),
@@ -557,7 +553,6 @@
   render();
   $("ko-search").addEventListener("input", () => { koLimit = 60; renderCombos(); });
   $("ko-only").addEventListener("change", () => { koLimit = 60; renderCombos(); });
-  $("ko-mine").addEventListener("change", () => { koLimit = 60; renderCombos(); });
   $("ko-more").addEventListener("click", () => { koLimit += 120; renderCombos(); });
   $("reset").addEventListener("click", () => { const ang = state.ang; state = EMPTY(); state.ang = ang; notices = []; render(); });
   $("share").addEventListener("click", async () => {
