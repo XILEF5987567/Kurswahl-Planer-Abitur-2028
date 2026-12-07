@@ -69,7 +69,7 @@
       else if (J) rolle = "Leistungsfach";
       else if (f.cat === "AG" && L) rolle = "Arbeitsgemeinschaft";
       else if (f.cat === "Seminarkurs" && kurse > 0) rolle = "Seminarkurs (2 Halbjahre)";
-      else if (kurse > 0) rolle = `Basisfach, ${f.std}-stündig`;
+      else if (kurse > 0) rolle = `Basisfach (${String(f.std).replace(".", ",")} Std.)`;
       if (K && f.cat !== "BLL") rolle += " + mündlich";
       return { f, J, K, kurse, std, anr, rolle };
     });
@@ -386,7 +386,7 @@
       mRow.append(el("div", { class: "slot", "data-af": afOf(v) },
         el("label", { class: "sr-only", for: `mdl${i}`, text: `Mündliches Prüfungsfach ${i + 1}` }), el("span", { class: "slot-af", "aria-hidden": "true", text: slotLabel(v) }), sel));
     });
-    document.querySelectorAll(".slot select").forEach(s => s.classList.toggle("empty", !s.value));
+    document.querySelectorAll(".slot select").forEach(s => { s.classList.toggle("empty", !s.value); s.classList.toggle("long", s.value.length > 14 && s.value.length <= 24); s.classList.toggle("xlong", s.value.length > 24); });
   }
 
   function renderBasis(r) {
@@ -406,15 +406,18 @@
     field("kumu", "Bildende Kunst oder Musik", kumuCov ? `Schon erfüllt: ${kumuCov.value} ist dein ${kumuCov.why}.` : "Pflicht, 2 Kurse zählen fürs Abitur",
       groupsFrom([["", KUMU.map(n => ({ value: n }))]], true), state.kumu, x => { state.kumu = x; }, { locked: kumuCov });
     const noFsnw = clone(state); noFsnw.fsnw = ["", "", ""];
-    const shown = Math.max(1, missingCount(noFsnw), ...state.fsnw.map((v, k) => (v ? k + 1 : 0)));
+    const noLF = !state.lf.some(Boolean);
+    const filledUpTo = Math.max(0, ...state.fsnw.map((v, k) => (v ? k + 1 : 0)));
+    const shown = noLF ? Math.max(1, filledUpTo) : Math.max(1, missingCount(noFsnw), filledUpTo);
     state.fsnw.slice(0, shown).forEach((v, i) => {
       const info = fsnwInfo(i);
-      const none = info.before === 0 && !v;
-      const hint = none ? "Nicht nötig – durch deine anderen Fächer schon erfüllt."
+      const none = (info.before === 0 || noLF) && !v;
+      const hint = noLF && !v ? "Erst die Leistungsfächer wählen – dann siehst du hier, was noch fehlt."
+        : none ? "Nicht nötig – durch deine anderen Fächer schon erfüllt."
         : v && info.before === 0 ? "Wird nicht mehr gebraucht. Leeren oder unter „Weitere Fächer“ wählen."
         : !v && i === 0 ? "Wähl ein Fach aus der Gruppe „Fehlt dir noch“." : "";
       field(`fsnw${i}`, `Fremdsprache oder Naturwissenschaft ${i + 1}`, hint, info.groups, v, x => { state.fsnw[i] = x; },
-        { disabled: none, placeholder: none ? "nicht nötig" : "–" });
+        { disabled: none, placeholder: none && !noLF ? "nicht nötig" : "–" });
     });
     const lack = [];
     if (state.lf.some(Boolean)) {
@@ -478,8 +481,8 @@
 
     const ol = $("checks"); ol.replaceChildren();
     r.checks.forEach(([label, st, detail]) => ol.append(el("li", { class: st },
-      el("span", { class: "mark", "aria-label": st === "ok" ? "erfüllt" : st === "err" ? "nicht erfüllt" : "Hinweis", text: st === "ok" ? "✓" : st === "err" ? "✗" : "!" }),
-      el("span", { class: "check-label", text: label }),
+      el("span", { class: "mark", "aria-hidden": "true", text: st === "ok" ? "✓" : st === "err" ? "✗" : "!" }),
+      el("span", { class: "check-label" }, el("span", { class: "sr-only", text: st === "ok" ? "Erfüllt: " : st === "err" ? "Nicht erfüllt: " : "Hinweis: " }), label),
       detail ? el("span", { class: "check-detail", text: detail }) : null)));
 
     const num = $("numbers"); num.replaceChildren();

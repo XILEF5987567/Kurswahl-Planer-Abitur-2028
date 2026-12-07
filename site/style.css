@@ -11,8 +11,8 @@
   --muted: #5d6470;
   --line: #d4d9e0;
   --af1: #2340a0;
-  --af2: #13866b;
-  --af3: #c06a00;
+  --af2: #0e7059;
+  --af3: #9a5200;
   --radius-field: 4px;
   --sans: "Schibsted Grotesk", system-ui, sans-serif;
   --hand: "Kalam", "Segoe Print", cursive;
@@ -65,7 +65,9 @@ a { color: var(--ink); }
 h1 { font-size: clamp(2rem, 4.5vw, 3.25rem); line-height: 1.05; letter-spacing: -0.02em; margin: 0 0 .5rem; font-weight: 800; }
 .lede { max-width: 60ch; margin: 0 0 2rem; color: var(--muted); font-size: 1.08rem; }
 
-.slots { display: grid; grid-template-columns: 3fr 2fr; gap: 1.5rem; }
+.slots { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.25rem; }
+.slot-group.oral .slot-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.slot-group:not(.oral) .slot-row { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .slot-group { border: 0; padding: 0; margin: 0; min-width: 0; }
 .slot-group legend { font-weight: 600; font-size: .9rem; color: var(--muted); padding: 0; margin-bottom: .5rem; }
 .slot-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: .75rem; }
@@ -84,6 +86,8 @@ h1 { font-size: clamp(2rem, 4.5vw, 3.25rem); line-height: 1.05; letter-spacing: 
   min-height: 4.2rem;
   cursor: pointer;
 }
+.slot select.long { font-size: 1.15rem; }
+.slot select.xlong { font-size: 1rem; }
 .slot select:invalid, .slot select.empty { color: #9aa1ab; font-family: var(--sans); font-weight: 500; font-size: 1rem; }
 .slot select option { font-family: var(--sans); font-size: 1rem; color: var(--graphite); }
 .slot::after {
@@ -159,7 +163,7 @@ h1 { font-size: clamp(2rem, 4.5vw, 3.25rem); line-height: 1.05; letter-spacing: 
 .col-side { position: sticky; top: 4.5rem; }
 .side-card { border: 1.5px solid var(--graphite); padding: 1.25rem; background: #fff; }
 .numbers { display: grid; grid-template-columns: repeat(3, 1fr); gap: .5rem; margin: .75rem 0 1rem; }
-.numbers div { border-top: 3px solid var(--graphite); padding-top: .35rem; }
+.numbers div { border-top: 3px solid var(--graphite); padding-top: .35rem; display: flex; flex-direction: column; justify-content: space-between; }
 .numbers dt { font-size: .78rem; color: var(--muted); }
 .numbers dd { margin: 0; font-size: 1.6rem; font-weight: 800; font-variant-numeric: tabular-nums; }
 .numbers .bad { border-top-color: var(--red); }
@@ -170,8 +174,10 @@ th { text-align: left; font-weight: 600; color: var(--muted); border-bottom: 1.5
 td { padding: .35rem .4rem; border-bottom: 1px solid var(--line); vertical-align: top; }
 .n { text-align: right; font-variant-numeric: tabular-nums; }
 .beleg { table-layout: fixed; }
-.beleg th:nth-child(1) { width: 34%; } .beleg th:nth-child(2) { width: 33%; }
-.beleg th:nth-child(n+3) { width: 11%; }
+.beleg th:nth-child(1) { width: 33%; } .beleg th:nth-child(2) { width: 31%; }
+.beleg th:nth-child(n+3) { width: 12%; }
+.beleg th.n { font-size: .78rem; }
+@media (max-width: 1100px) { .beleg th.n { font-size: .7rem; padding-inline: .1rem; } }
 .beleg td { overflow-wrap: anywhere; hyphens: auto; }
 .beleg th { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .beleg th.n, .beleg td.n { padding-inline: .2rem; }
@@ -210,7 +216,7 @@ button.quiet:hover { background: var(--ink-soft); }
   padding: .3rem .7rem; border-radius: 999px;
 }
 .chip:hover { background: var(--ink-soft); }
-.chip[aria-pressed="false"] { color: #8b919a; border-color: #c3c8cf; text-decoration: line-through; text-decoration-color: var(--red); text-decoration-thickness: 2px; }
+.chip[aria-pressed="false"] { color: #686e77; border-color: #b4bac2; text-decoration: line-through; text-decoration-color: var(--red); text-decoration-thickness: 2px; }
 
 /* Regeln */
 .rules { display: grid; grid-template-columns: 14rem 1fr; gap: 0; margin: 0; border-top: 1px solid var(--line); }
@@ -238,8 +244,10 @@ button.quiet:hover { background: var(--ink-soft); }
   h1 { font-size: 2rem; }
   .lede { font-size: 1rem; margin-bottom: 1.25rem; }
   .slots { gap: 1rem; }
-  .slot-row { grid-template-columns: minmax(0, 1fr); gap: .4rem; }
+  .slot-group .slot-row, .slot-group.oral .slot-row, .slot-group:not(.oral) .slot-row { grid-template-columns: minmax(0, 1fr); gap: .4rem; }
   .slot select { font-size: 1.3rem; min-height: 3.3rem; padding: .95rem 2rem .35rem .25rem; }
+  .slot select.long { font-size: 1.15rem; }
+  .slot select.xlong { font-size: 1rem; }
   .slot select.empty { font-size: 1rem; }
   .fields { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .5rem; margin: 1.25rem 0 1rem; }
   .field-bar { height: 8px; }
