@@ -9,18 +9,28 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Kalam:wght@400;700&family=Schibsted+Grotesk:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
+<script>
+  // Gespeicherten Modus vor dem ersten Zeichnen setzen (kein helles Aufblitzen)
+  try { const t = localStorage.getItem("kurswahl-theme"); if (t === "dark" || t === "light") document.documentElement.dataset.theme = t; } catch (e) {}
+</script>
 </head>
 <body>
 
 <header class="top">
   <div class="wrap top-inner">
     <p class="brand">Kurswahl-Planer für das Abitur 2028 in Baden-Württemberg</p>
-    <nav aria-label="Abschnitte">
-      <a href="#planen">Planen</a>
-      <a href="#kombinationen">Alle Kombinationen</a>
-      <a href="#schule">Meine Schule</a>
-      <a href="#regeln">Regeln</a>
-    </nav>
+    <div class="top-tools">
+      <nav aria-label="Abschnitte">
+        <a href="#planen">Planen</a>
+        <a href="#kombinationen">Alle Kombinationen</a>
+        <a href="#schule">Meine Schule</a>
+        <a href="#regeln">Regeln</a>
+      </nav>
+      <button type="button" class="theme-toggle" id="theme-toggle" aria-pressed="false">
+        <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+        <span>Dunkelmodus</span>
+      </button>
+    </div>
   </div>
 </header>
 

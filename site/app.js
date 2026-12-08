@@ -565,6 +565,19 @@
     catch (e) { $("share-msg").textContent = url; }
   });
 
+  // Hell/Dunkel: ohne eigene Wahl folgt die Seite dem Gerät
+  const themeBtn = $("theme-toggle"), mq = window.matchMedia ? window.matchMedia("(prefers-color-scheme: dark)") : null;
+  const isDark = () => document.documentElement.dataset.theme ? document.documentElement.dataset.theme === "dark" : !!(mq && mq.matches);
+  const syncTheme = () => themeBtn.setAttribute("aria-pressed", String(isDark()));
+  themeBtn.addEventListener("click", () => {
+    const next = isDark() ? "light" : "dark";
+    document.documentElement.dataset.theme = next;
+    try { localStorage.setItem("kurswahl-theme", next); } catch (e) { /* kein Speicher */ }
+    syncTheme();
+  });
+  if (mq && mq.addEventListener) mq.addEventListener("change", syncTheme);
+  syncTheme();
+
   // für Tests
   window.KW_compute = compute; window.KW_COMBOS = COMBOS;
   window.KW_test = { get state() { return state; }, set(s) { state = Object.assign(EMPTY(), clone(s), { ang: state.ang }); notices = normalize(); render(); },
